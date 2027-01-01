@@ -47,3 +47,217 @@
     input, select {
       width: 100%;
       box-sizing: border-box;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.18);
+      background: var(--tg-theme-bg-color, #fff);
+      color: var(--tg-theme-text-color, #1a1a1a);
+      font-size: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      background: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-full { width: 100%; }
+    .hidden { display: none; }
+    .booked-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c62828;
+      background: #ffebee;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎾 Tenis Kortu Rezervasyon</h1>
+    <div id="user-info" class="meta">Bağlantı kontrol ediliyor...</div>
+  </div>
+
+  <!-- HOCA PANELİ -->
+  <div id="coach-panel" class="hidden">
+    <div class="card">
+      <h2>📅 Yeni Müsaitlik Aç</h2>
+      <select id="slot-resource"></select>
+      <input type="date" id="slot-date" />
+      <div class="grid-2">
+        <input type="time" id="slot-start" value="18:00" />
+        <input type="time" id="slot-end" value="19:00" />
+      </div>
+      <button class="btn-full" onclick="createSlot()">Müsaitlik Ekle</button>
+      <div id="slot-msg" class="meta" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>👤 Öğrenci Ekle</h2>
+      <input type="number" id="student-id" placeholder="Telegram ID (ör: 123456789)" />
+      <input type="text" id="student-name" placeholder="Ad Soyad" />
+      <button class="btn-full" onclick="addStudent()">Öğrenciyi Kaydet</button>
+      <div id="student-msg" class="meta" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- SLOT LİSTESİ (HEM HOCA HEM ÖĞRENCİ) -->
+  <div id="slots-card" class="card hidden">
+    <h2 id="slots-title">Müsait Saatler</h2>
+    <div id="slots-list" class="meta">Yükleniyor...</div>
+  </div>
+
+  <script>
+    const API_URL = "https://tenis-api.mebuyukgoz.workers.dev";
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const headers = {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": tg.initData || ""
+    };
+
+    let currentUser = null;
+
+    async function init() {
+      const userInfoEl = document.getElementById("user-info");
+      if (!tg.initData) {
+        userInfoEl.innerHTML = `<span class="error">Bu ekranı Telegram botu içinden açın.</span>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/me`, { headers });
+        const data = await res.json();
+
+        if (!res.ok) {
+          const idInfo = data.telegram_id ? `<br><strong>Telegram ID'niz:</strong> ${data.telegram_id}` : "";
+          userInfoEl.innerHTML = `<span class="error">${data.error}</span>${idInfo}`;
+          return;
+        }
+
+        currentUser = data.user;
+        const isCoach = currentUser.role === "coach";
+        userInfoEl.innerHTML = `Hoş geldin, <strong>${currentUser.full_name}</strong> &nbsp;<span class="badge ${isCoach ? "coach" : ""}">${isCoach ? "Hoca" : "Öğrenci"}</span>`;
+
+        document.getElementById("slots-card").classList.remove("hidden");
+        document.getElementById("slots-title").textContent = isCoach ? "Tüm Saatler & Rezervasyonlar" : "Müsait Saatler";
+
+        if (isCoach) {
+          document.getElementById("coach-panel").classList.remove("hidden");
+          const today = new Date().toISOString().split("T")[0];
+          document.getElementById("slot-date").value = today;
+          await loadResources();
+        }
+
+        await loadSlots();
+      } catch (err) {
+        userInfoEl.innerHTML = `<span class="error">Bağlantı hatası: ${err.message}</span>`;
+      }
+    }
+
+    async function loadResources() {
+      const res = await fetch(`${API_URL}/resources`, { headers });
+      const data = await res.json();
+      const select = document.getElementById("slot-resource");
+      select.innerHTML = data.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+    }
+
+    async function loadSlots() {
+      const listEl = document.getElementById("slots-list");
+      const res = await fetch(`${API_URL}/slots`, { headers });
+      const slots = await res.json();
+
+      if (!Array.isArray(slots) || slots.length === 0) {
+        listEl.textContent = "Henüz açılmış bir saat dilimi bulunmuyor.";
+        return;
+      }
+
+      const isCoach = currentUser.role === "coach";
+      listEl.innerHTML = slots.map(s => {
+        const court = s.resources?.name || "Kort";
+        const time = `${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)}`;
+        if (s.status === "booked") {
+          return `
+            <div class="row">
+              <div>
+                <strong>${court} · ${s.slot_date}</strong>
+                <div class="meta">${time}${isCoach && s.booked_by_name ? ` · ${s.booked_by_name}` : ""}</div>
+              </div>
+              <span class="booked-tag">Dolu</span>
+            </div>`;
+        }
+        return `
+          <div class="row">
+            <div>
+              <strong>${court} · ${s.slot_date}</strong>
+              <div class="meta">${time} · Müsait</div>
+            </div>
+            ${isCoach ? `<span class="badge">Açık</span>` : `<button onclick="bookSlot('${s.id}')">Rezerve Et</button>`}
+          </div>`;
+      }).join("");
+    }
+
+    async function createSlot() {
+      const msg = document.getElementById("slot-msg");
+      const body = {
+        resource_id: document.getElementById("slot-resource").value,
+        slot_date: document.getElementById("slot-date").value,
+        start_time: document.getElementById("slot-start").value,
+        end_time: document.getElementById("slot-end").value,
+      };
+      const res = await fetch(`${API_URL}/slots`, { method: "POST", headers, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<span class="error">${data.error}</span>`;
+        return;
+      }
+      msg.innerHTML = `<span class="status">Müsaitlik eklendi.</span>`;
+      await loadSlots();
+    }
+
+    async function addStudent() {
+      const msg = document.getElementById("student-msg");
+      const body = {
+        telegram_id: document.getElementById("student-id").value,
+        full_name: document.getElementById("student-name").value,
+      };
+      const res = await fetch(`${API_URL}/students`, { method: "POST", headers, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<span class="error">${data.error}</span>`;
+        return;
+      }
+      msg.innerHTML = `<span class="status">Öğrenci kaydedildi: ${data.full_name}</span>`;
+      document.getElementById("student-id").value = "";
+      document.getElementById("student-name").value = "";
+    }
+
+    async function bookSlot(slotId) {
+      const res = await fetch(`${API_URL}/book`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ slot_id: slotId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Rezervasyon yapılamadı.");
+        await loadSlots();
+        return;
+      }
+      alert("Rezervasyonunuz onaylandı!");
+      await loadSlots();
+    }
+
+    init();
+  </script>
+</body>
+</html>
