@@ -139,7 +139,7 @@
         const data = await res.json();
 
         if (!res.ok) {
-          const idInfo = data.telegram_id ? `<br><strong>Telegram ID'niz:</strong> ${data.telegram_id}` : "";
+          const idInfo = `<br><strong>ID:</strong> ${data.telegram_id} | <strong>Durum:</strong> ${data.debug_status}<br><small>${data.debug_body || ''}</small>`;
           userInfoEl.innerHTML = `<span class="error">${data.error}</span>${idInfo}`;
           return;
         }
