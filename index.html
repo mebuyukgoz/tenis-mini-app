@@ -68,6 +68,9 @@
     }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-full { width: 100%; }
+    .btn-approve { background: #16a34a; color: #fff; padding: 7px 10px; }
+    .btn-reject { background: #dc2626; color: #fff; padding: 7px 10px; }
+    .action-group { display: flex; gap: 6px; flex-shrink: 0; }
     .hidden { display: none; }
     .booked-tag {
       font-size: 12px;
@@ -76,6 +79,19 @@
       background: #ffebee;
       padding: 4px 8px;
       border-radius: 6px;
+    }
+    .pending-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    #slots-msg {
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 500;
     }
   </style>
 </head>
@@ -111,6 +127,7 @@
   <!-- SLOT LİSTESİ (HEM HOCA HEM ÖĞRENCİ) -->
   <div id="slots-card" class="card hidden">
     <h2 id="slots-title">Müsait Saatler</h2>
+    <div id="slots-msg"></div>
     <div id="slots-list" class="meta">Yükleniyor...</div>
   </div>
 
@@ -126,6 +143,11 @@
     };
 
     let currentUser = null;
+
+    function showSlotsMsg(text, isError = false) {
+      const msgEl = document.getElementById("slots-msg");
+      msgEl.innerHTML = `<span class="${isError ? "error" : "status"}">${text}</span>`;
+    }
 
     async function init() {
       const userInfoEl = document.getElementById("user-info");
@@ -185,6 +207,7 @@
       listEl.innerHTML = slots.map(s => {
         const court = s.resources?.name || "Kort";
         const time = `${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)}`;
+
         if (s.status === "booked") {
           return `
             <div class="row">
@@ -192,9 +215,26 @@
                 <strong>${court} · ${s.slot_date}</strong>
                 <div class="meta">${time}${isCoach && s.booked_by_name ? ` · ${s.booked_by_name}` : ""}</div>
               </div>
-              <span class="booked-tag">Dolu</span>
+              <span class="booked-tag">Onaylandı</span>
             </div>`;
         }
+
+        if (s.status === "pending") {
+          return `
+            <div class="row">
+              <div>
+                <strong>${court} · ${s.slot_date}</strong>
+                <div class="meta">${time}${s.booked_by_name ? ` · ${s.booked_by_name}` : ""} · Onay Bekliyor</div>
+              </div>
+              ${isCoach
+                ? `<div class="action-group">
+                     <button class="btn-approve" onclick="approveSlot('${s.id}')">Onayla</button>
+                     <button class="btn-reject" onclick="rejectSlot('${s.id}')">Reddet</button>
+                   </div>`
+                : `<span class="pending-tag">Onay Bekliyor</span>`}
+            </div>`;
+        }
+
         return `
           <div class="row">
             <div>
@@ -242,19 +282,63 @@
     }
 
     async function bookSlot(slotId) {
-      const res = await fetch(`${API_URL}/book`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ slot_id: slotId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data.error || "Rezervasyon yapılamadı.");
+      try {
+        const res = await fetch(`${API_URL}/book`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ slot_id: slotId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showSlotsMsg(data.error || "Rezervasyon talebi gönderilemedi.", true);
+          await loadSlots();
+          return;
+        }
+        showSlotsMsg("Talebiniz hocaya iletildi, onay bekleniyor.");
         await loadSlots();
-        return;
+      } catch (err) {
+        showSlotsMsg(`Bağlantı hatası: ${err.message}`, true);
       }
-      alert("Rezervasyonunuz onaylandı!");
-      await loadSlots();
+    }
+
+    async function approveSlot(slotId) {
+      try {
+        const res = await fetch(`${API_URL}/approve`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ slot_id: slotId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showSlotsMsg(data.error || "Onay işlemi başarısız.", true);
+          await loadSlots();
+          return;
+        }
+        showSlotsMsg("Rezervasyon onaylandı ve öğrenciye bildirim gönderildi.");
+        await loadSlots();
+      } catch (err) {
+        showSlotsMsg(`Bağlantı hatası: ${err.message}`, true);
+      }
+    }
+
+    async function rejectSlot(slotId) {
+      try {
+        const res = await fetch(`${API_URL}/reject`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ slot_id: slotId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showSlotsMsg(data.error || "Red işlemi başarısız.", true);
+          await loadSlots();
+          return;
+        }
+        showSlotsMsg("Talep reddedildi, saat tekrar müsaite alındı.");
+        await loadSlots();
+      } catch (err) {
+        showSlotsMsg(`Bağlantı hatası: ${err.message}`, true);
+      }
     }
 
     init();
