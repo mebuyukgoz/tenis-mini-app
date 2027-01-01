@@ -6,129 +6,289 @@
   <title>Tenis Kortu Rezervasyon</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    :root {
+      --bg-color: #121214;
+      --card-bg: #1e1e24;
+      --text-color: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #2481cc;
+      --accent-hover: #1d6fae;
+      --border-color: #2e2e38;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --warning-bg: #452a05;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--tg-theme-bg-color, #f4f6f8);
-      color: var(--tg-theme-text-color, #1a1a1a);
+      background: var(--bg-color);
+      color: var(--text-color);
       margin: 0;
       padding: 16px;
     }
     .card {
-      background: var(--tg-theme-secondary-bg-color, #ffffff);
+      background: var(--card-bg);
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid var(--border-color);
     }
-    h1 { font-size: 19px; margin: 0 0 6px 0; }
-    h2 { font-size: 15px; margin: 0 0 10px 0; }
+    .alert-card {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 18px; margin: 0 0 4px 0; font-weight: 700; }
+    h2 { font-size: 15px; margin: 0 0 12px 0; font-weight: 600; display: flex; align-items: center; gap: 6px; }
     .badge {
       display: inline-block;
       padding: 3px 8px;
       border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #2563eb;
+      color: #fff;
+    }
+    .badge.coach { background: #6d28d9; }
+    .meta { font-size: 12px; color: var(--text-muted); }
+    
+    /* Sekme Yapısı */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: #18181c;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 9px 4px;
       font-size: 12px;
       font-weight: 600;
-      background: #e3f2fd;
-      color: #1565c0;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.2s;
     }
-    .badge.coach { background: #ede7f6; color: #4527a0; }
-    .status { font-size: 13px; color: #2e7d32; margin-top: 6px; }
-    .error { color: #c62828; font-size: 13px; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Form Elemanları */
+    label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px; }
+    select, input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #16161a;
+      color: var(--text-color);
+      font-size: 14px;
+    }
+    select:focus, input:focus { outline: 1px solid var(--accent); }
+
+    /* Hızlı Seçim Butonları */
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip-btn {
+      flex: 1;
+      background: #18181c;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chip-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Saat Grid'i */
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .time-chip {
+      background: #18181c;
+      border: 1px solid var(--border-color);
+      color: var(--text-color);
+      padding: 10px 4px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .time-chip.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      width: 100%;
+      cursor: pointer;
+    }
+    button.btn-primary:disabled { opacity: 0.5; }
+
+    /* Liste Satırları */
     .row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(0,0,0,0.07);
+      padding: 12px 0;
+      border-bottom: 1px solid #1f1f26;
       gap: 8px;
     }
     .row:last-child { border-bottom: none; }
-    .meta { font-size: 12px; opacity: 0.75; }
-    input, select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 9px 10px;
-      margin-bottom: 8px;
-      border-radius: 8px;
-      border: 1px solid rgba(0,0,0,0.18);
-      background: var(--tg-theme-bg-color, #fff);
-      color: var(--tg-theme-text-color, #1a1a1a);
-      font-size: 14px;
+    .row-info { display: flex; flex-direction: column; gap: 2px; }
+    
+    .status-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
     }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    button {
-      background: var(--tg-theme-button-color, #2481cc);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
+    .status-tag.available { background: rgba(22, 163, 74, 0.15); color: #4ade80; border: 1px solid rgba(22, 163, 74, 0.3); }
+    .status-tag.pending { background: rgba(217, 119, 6, 0.15); color: #fbbf24; border: 1px solid rgba(217, 119, 6, 0.3); }
+    .status-tag.booked { background: rgba(37, 99, 235, 0.15); color: #60a5fa; border: 1px solid rgba(37, 99, 235, 0.3); }
+
+    .action-group { display: flex; gap: 6px; }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 600;
-      font-size: 13px;
+      border-radius: 6px;
+      border: none;
       cursor: pointer;
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-full { width: 100%; }
-    .btn-approve { background: #16a34a; color: #fff; padding: 7px 10px; }
-    .btn-reject { background: #dc2626; color: #fff; padding: 7px 10px; }
-    .action-group { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-approve { background: var(--success); color: #fff; }
+    .btn-reject { background: var(--danger); color: #fff; }
+    .btn-book { background: var(--accent); color: #fff; }
+
+    .student-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #1f1f26;
+    }
+    .student-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #2d2d38;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
     .hidden { display: none; }
-    .booked-tag {
-      font-size: 12px;
-      font-weight: 600;
-      color: #c62828;
-      background: #ffebee;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-    .pending-tag {
-      font-size: 12px;
-      font-weight: 600;
-      color: #b45309;
-      background: #fef3c7;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-    #slots-msg {
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 500;
-    }
+    #slots-msg { margin-bottom: 10px; font-size: 13px; font-weight: 500; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>🎾 Tenis Kortu Rezervasyon</h1>
-    <div id="user-info" class="meta">Bağlantı kontrol ediliyor...</div>
+  <div class="card" style="padding: 12px 16px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h1>🎾 Tenis Kortu Rezervasyon</h1>
+        <div id="user-info" class="meta">Bağlantı kontrol ediliyor...</div>
+      </div>
+    </div>
   </div>
 
-  <!-- HOCA PANELİ -->
-  <div id="coach-panel" class="hidden">
-    <div class="card">
-      <h2>📅 Yeni Müsaitlik Aç</h2>
-      <select id="slot-resource"></select>
-      <input type="date" id="slot-date" />
-      <div class="grid-2">
-        <input type="time" id="slot-start" value="18:00" />
-        <input type="time" id="slot-end" value="19:00" />
-      </div>
-      <button class="btn-full" onclick="createSlot()">Müsaitlik Ekle</button>
-      <div id="slot-msg" class="meta" style="margin-top:8px;"></div>
+  <!-- HOCA SEKMELERİ -->
+  <div id="coach-tabs" class="tabs hidden">
+    <button class="tab-btn active" onclick="switchTab('rezervasyonlar')">📋 Rezervasyonlar</button>
+    <button class="tab-btn" onclick="switchTab('program')">🎾 Kort Programı</button>
+    <button class="tab-btn" onclick="switchTab('ogrenciler')">👥 Öğrenciler</button>
+  </div>
+
+  <!-- SEKME 1: REZERVASYONLAR (HOCA) / SLOT LİSTESİ (ÖĞRENCİ) -->
+  <div id="view-rezervasyonlar">
+    <!-- Onay Bekleyenler Paneli (Sadece Hoca) -->
+    <div id="pending-card" class="alert-card hidden">
+      <h2>⏳ Onay Bekleyen Talepler</h2>
+      <div id="pending-list"></div>
     </div>
 
     <div class="card">
-      <h2>👤 Öğrenci Ekle</h2>
+      <h2 id="slots-title">Müsait Saatler</h2>
+      <div id="slots-msg"></div>
+      <div id="slots-list" class="meta">Yükleniyor...</div>
+    </div>
+  </div>
+
+  <!-- SEKME 2: KORT PROGRAMI (SADECE HOCA) -->
+  <div id="view-program" class="hidden">
+    <div class="card">
+      <h2>📅 Müsait Saatler Aç</h2>
+      
+      <label>Kort Seçin</label>
+      <select id="slot-resource"></select>
+
+      <label>Tarih Seçin</label>
+      <div class="quick-chips">
+        <button id="chip-bugun" class="chip-btn active" onclick="setQuickDate('bugun')">Bugün</button>
+        <button id="chip-yarin" class="chip-btn" onclick="setQuickDate('yarin')">Yarın</button>
+        <button id="chip-diger" class="chip-btn" onclick="setQuickDate('diger')">Diğer Tarih</button>
+      </div>
+      <input type="date" id="slot-date" />
+
+      <label>Saat Dilimleri (Dokunup Çoklu Seçin)</label>
+      <div class="time-grid" id="time-chips-container"></div>
+
+      <button class="btn-primary" id="btn-save-program" onclick="bulkCreateSlots()">Seçili Saatleri Programına Ekle 🎾</button>
+      <div id="slot-msg" class="meta" style="margin-top:8px; text-align: center;"></div>
+    </div>
+  </div>
+
+  <!-- SEKME 3: ÖĞRENCİLER (SADECE HOCA) -->
+  <div id="view-ogrenciler" class="hidden">
+    <div class="card">
+      <h2>👤 Yeni Öğrenci Kaydet</h2>
       <input type="number" id="student-id" placeholder="Telegram ID (ör: 123456789)" />
       <input type="text" id="student-name" placeholder="Ad Soyad" />
-      <button class="btn-full" onclick="addStudent()">Öğrenciyi Kaydet</button>
+      <button class="btn-primary" onclick="addStudent()">Öğrenciyi Kaydet</button>
       <div id="student-msg" class="meta" style="margin-top:8px;"></div>
     </div>
-  </div>
 
-  <!-- SLOT LİSTESİ (HEM HOCA HEM ÖĞRENCİ) -->
-  <div id="slots-card" class="card hidden">
-    <h2 id="slots-title">Müsait Saatler</h2>
-    <div id="slots-msg"></div>
-    <div id="slots-list" class="meta">Yükleniyor...</div>
+    <div class="card">
+      <h2>👥 Kayıtlı Öğrenciler</h2>
+      <div id="students-list" class="meta">Yükleniyor...</div>
+    </div>
   </div>
 
   <script>
@@ -143,16 +303,23 @@
     };
 
     let currentUser = null;
+    let selectedHours = new Set();
+    const availableHours = [
+      "09:00", "10:00", "11:00", "12:00",
+      "14:00", "15:00", "16:00", "17:00",
+      "18:00", "19:00", "20:00", "21:00"
+    ];
 
     function showSlotsMsg(text, isError = false) {
       const msgEl = document.getElementById("slots-msg");
-      msgEl.innerHTML = `<span class="${isError ? "error" : "status"}">${text}</span>`;
+      msgEl.innerHTML = `<span style="color:${isError ? 'var(--danger)' : 'var(--success)'}; font-size:13px; font-weight:600;">${text}</span>`;
+      setTimeout(() => msgEl.innerHTML = "", 5000);
     }
 
     async function init() {
       const userInfoEl = document.getElementById("user-info");
       if (!tg.initData) {
-        userInfoEl.innerHTML = `<span class="error">Bu ekranı Telegram botu içinden açın.</span>`;
+        userInfoEl.innerHTML = `<span style="color:var(--danger)">Bu ekranı Telegram botu içinden açın.</span>`;
         return;
       }
 
@@ -161,8 +328,7 @@
         const data = await res.json();
 
         if (!res.ok) {
-          const idInfo = `<br><strong>ID:</strong> ${data.telegram_id} | <strong>Durum:</strong> ${data.debug_status}<br><small>${data.debug_body || ''}</small>`;
-          userInfoEl.innerHTML = `<span class="error">${data.error}</span>${idInfo}`;
+          userInfoEl.innerHTML = `<span style="color:var(--danger)">${data.error}</span>`;
           return;
         }
 
@@ -170,19 +336,83 @@
         const isCoach = currentUser.role === "coach";
         userInfoEl.innerHTML = `Hoş geldin, <strong>${currentUser.full_name}</strong> &nbsp;<span class="badge ${isCoach ? "coach" : ""}">${isCoach ? "Hoca" : "Öğrenci"}</span>`;
 
-        document.getElementById("slots-card").classList.remove("hidden");
-        document.getElementById("slots-title").textContent = isCoach ? "Tüm Saatler & Rezervasyonlar" : "Müsait Saatler";
-
         if (isCoach) {
-          document.getElementById("coach-panel").classList.remove("hidden");
-          const today = new Date().toISOString().split("T")[0];
-          document.getElementById("slot-date").value = today;
+          document.getElementById("coach-tabs").classList.remove("hidden");
+          setQuickDate('bugun');
+          renderTimeChips();
           await loadResources();
+          await loadStudents();
         }
 
         await loadSlots();
       } catch (err) {
-        userInfoEl.innerHTML = `<span class="error">Bağlantı hatası: ${err.message}</span>`;
+        userInfoEl.innerHTML = `<span style="color:var(--danger)">Bağlantı hatası: ${err.message}</span>`;
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+      document.getElementById("view-rezervasyonlar").classList.add("hidden");
+      document.getElementById("view-program").classList.add("hidden");
+      document.getElementById("view-ogrenciler").classList.add("hidden");
+
+      if (tabId === "rezervasyonlar") {
+        document.querySelector("[onclick=\"switchTab('rezervasyonlar')\"]").classList.add("active");
+        document.getElementById("view-rezervasyonlar").classList.remove("hidden");
+        loadSlots();
+      } else if (tabId === "program") {
+        document.querySelector("[onclick=\"switchTab('program')\"]").classList.add("active");
+        document.getElementById("view-program").classList.remove("hidden");
+      } else if (tabId === "ogrenciler") {
+        document.querySelector("[onclick=\"switchTab('ogrenciler')\"]").classList.add("active");
+        document.getElementById("view-ogrenciler").classList.remove("hidden");
+        loadStudents();
+      }
+    }
+
+    function setQuickDate(type) {
+      document.querySelectorAll(".chip-btn").forEach(btn => btn.classList.remove("active"));
+      const dateInput = document.getElementById("slot-date");
+      const today = new Date();
+
+      if (type === "bugun") {
+        document.getElementById("chip-bugun").classList.add("active");
+        dateInput.value = today.toISOString().split("T")[0];
+        dateInput.style.display = "none";
+      } else if (type === "yarin") {
+        document.getElementById("chip-yarin").classList.add("active");
+        const tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
+        dateInput.value = tomorrow.toISOString().split("T")[0];
+        dateInput.style.display = "none";
+      } else {
+        document.getElementById("chip-diger").classList.add("active");
+        dateInput.style.display = "block";
+      }
+    }
+
+    function renderTimeChips() {
+      const container = document.getElementById("time-chips-container");
+      container.innerHTML = availableHours.map(h => `
+        <div class="time-chip" id="chip-time-${h}" onclick="toggleTimeChip('${h}')">${h}</div>
+      `).join("");
+    }
+
+    function toggleTimeChip(hour) {
+      const chip = document.getElementById(`chip-time-${hour}`);
+      if (selectedHours.has(hour)) {
+        selectedHours.delete(hour);
+        chip.classList.remove("selected");
+      } else {
+        selectedHours.add(hour);
+        chip.classList.add("selected");
+      }
+      
+      const btn = document.getElementById("btn-save-program");
+      if (selectedHours.size > 0) {
+        btn.textContent = `Seçili ${selectedHours.size} Saati Programına Ekle 🎾`;
+      } else {
+        btn.textContent = "Seçili Saatleri Programına Ekle 🎾";
       }
     }
 
@@ -193,75 +423,156 @@
       select.innerHTML = data.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
     }
 
-    async function loadSlots() {
-      const listEl = document.getElementById("slots-list");
-      const res = await fetch(`${API_URL}/slots`, { headers });
-      const slots = await res.json();
-
-      if (!Array.isArray(slots) || slots.length === 0) {
-        listEl.textContent = "Henüz açılmış bir saat dilimi bulunmuyor.";
-        return;
+    async function loadStudents() {
+      const listEl = document.getElementById("students-list");
+      try {
+        const res = await fetch(`${API_URL}/students`, { headers });
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          listEl.textContent = "Kayıtlı öğrenci bulunmuyor.";
+          return;
+        }
+        listEl.innerHTML = data.map(s => {
+          const initials = s.full_name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+          return `
+            <div class="student-item">
+              <div class="student-avatar">${initials}</div>
+              <div>
+                <strong>${s.full_name}</strong>
+                <div class="meta">ID: ${s.telegram_id}</div>
+              </div>
+            </div>`;
+        }).join("");
+      } catch {
+        listEl.textContent = "Öğrenci listesi yüklenemedi.";
       }
-
-      const isCoach = currentUser.role === "coach";
-      listEl.innerHTML = slots.map(s => {
-        const court = s.resources?.name || "Kort";
-        const time = `${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)}`;
-
-        if (s.status === "booked") {
-          return `
-            <div class="row">
-              <div>
-                <strong>${court} · ${s.slot_date}</strong>
-                <div class="meta">${time}${isCoach && s.booked_by_name ? ` · ${s.booked_by_name}` : ""}</div>
-              </div>
-              <span class="booked-tag">Onaylandı</span>
-            </div>`;
-        }
-
-        if (s.status === "pending") {
-          return `
-            <div class="row">
-              <div>
-                <strong>${court} · ${s.slot_date}</strong>
-                <div class="meta">${time}${s.booked_by_name ? ` · ${s.booked_by_name}` : ""} · Onay Bekliyor</div>
-              </div>
-              ${isCoach
-                ? `<div class="action-group">
-                     <button class="btn-approve" onclick="approveSlot('${s.id}')">Onayla</button>
-                     <button class="btn-reject" onclick="rejectSlot('${s.id}')">Reddet</button>
-                   </div>`
-                : `<span class="pending-tag">Onay Bekliyor</span>`}
-            </div>`;
-        }
-
-        return `
-          <div class="row">
-            <div>
-              <strong>${court} · ${s.slot_date}</strong>
-              <div class="meta">${time} · Müsait</div>
-            </div>
-            ${isCoach ? `<span class="badge">Açık</span>` : `<button onclick="bookSlot('${s.id}')">Rezerve Et</button>`}
-          </div>`;
-      }).join("");
     }
 
-    async function createSlot() {
-      const msg = document.getElementById("slot-msg");
-      const body = {
-        resource_id: document.getElementById("slot-resource").value,
-        slot_date: document.getElementById("slot-date").value,
-        start_time: document.getElementById("slot-start").value,
-        end_time: document.getElementById("slot-end").value,
-      };
-      const res = await fetch(`${API_URL}/slots`, { method: "POST", headers, body: JSON.stringify(body) });
-      const data = await res.json();
-      if (!res.ok) {
-        msg.innerHTML = `<span class="error">${data.error}</span>`;
+    async function loadSlots() {
+      const listEl = document.getElementById("slots-list");
+      const pendingEl = document.getElementById("pending-list");
+      const pendingCard = document.getElementById("pending-card");
+      
+      try {
+        const res = await fetch(`${API_URL}/slots`, { headers });
+        const slots = await res.json();
+
+        if (!Array.isArray(slots) || slots.length === 0) {
+          listEl.textContent = "Henüz açılmış bir saat dilimi bulunmuyor.";
+          pendingCard.classList.add("hidden");
+          return;
+        }
+
+        const isCoach = currentUser.role === "coach";
+        
+        // Hoca için onay bekleyenleri ayrıştır
+        const pendingSlots = slots.filter(s => s.status === "pending");
+        if (isCoach && pendingSlots.length > 0) {
+          pendingCard.classList.remove("hidden");
+          pendingEl.innerHTML = pendingSlots.map(s => `
+            <div class="row">
+              <div class="row-info">
+                <strong>${s.resources?.name || "Kort"} · ${s.slot_date}</strong>
+                <div class="meta">${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)} · Öğrenci: <strong>${s.booked_by_name}</strong></div>
+              </div>
+              <div class="action-group">
+                <button class="btn-sm btn-approve" onclick="approveSlot('${s.id}')">Onayla</button>
+                <button class="btn-sm btn-reject" onclick="rejectSlot('${s.id}')">Reddet</button>
+              </div>
+            </div>`).join("");
+        } else {
+          pendingCard.classList.add("hidden");
+        }
+
+        // Genel Liste
+        listEl.innerHTML = slots.map(s => {
+          const court = s.resources?.name || "Kort";
+          const time = `${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)}`;
+
+          if (s.status === "booked") {
+            return `
+              <div class="row">
+                <div class="row-info">
+                  <strong>${court} · ${s.slot_date}</strong>
+                  <div class="meta">${time}${isCoach && s.booked_by_name ? ` · Öğrenci: ${s.booked_by_name}` : ""}</div>
+                </div>
+                <span class="status-tag booked">Onaylandı</span>
+              </div>`;
+          }
+
+          if (s.status === "pending") {
+            if (isCoach) return ""; // Yukarıda üst panelde gösterdik
+            return `
+              <div class="row">
+                <div class="row-info">
+                  <strong>${court} · ${s.slot_date}</strong>
+                  <div class="meta">${time} · Onay Bekliyor</div>
+                </div>
+                <span class="status-tag pending">Onay Bekliyor</span>
+              </div>`;
+          }
+
+          return `
+            <div class="row">
+              <div class="row-info">
+                <strong>${court} · ${s.slot_date}</strong>
+                <div class="meta">${time}</div>
+              </div>
+              ${isCoach 
+                ? `<span class="status-tag available">Açık</span>` 
+                : `<button class="btn-sm btn-book" onclick="bookSlot('${s.id}')">Rezerve Et</button>`}
+            </div>`;
+        }).filter(Boolean).join("");
+
+        if (listEl.innerHTML.trim() === "") {
+          listEl.textContent = "Gösterilecek saat dilimi bulunmuyor.";
+        }
+      } catch (err) {
+        listEl.innerHTML = `<span style="color:var(--danger)">Saatler yüklenemedi: ${err.message}</span>`;
+      }
+    }
+
+    async function bulkCreateSlots() {
+      if (selectedHours.size === 0) {
+        alert("Lütfen en az bir saat seçin.");
         return;
       }
-      msg.innerHTML = `<span class="status">Müsaitlik eklendi.</span>`;
-      await loadSlots();
+
+      const msg = document.getElementById("slot-msg");
+      const resourceId = document.getElementById("slot-resource").value;
+      const slotDate = document.getElementById("slot-date").value;
+
+      const slots = Array.from(selectedHours).map(h => {
+        const start = h;
+        const [hour, min] = h.split(":").map(Number);
+        const end = `${String(hour + 1).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        return { resource_id: resourceId, slot_date: slotDate, start_time: start, end_time: end };
+      });
+
+      try {
+        const res = await fetch(`${API_URL}/slots`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ bulk: true, slots })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.innerHTML = `<span style="color:var(--danger)">${data.error}</span>`;
+          return;
+        }
+
+        msg.innerHTML = `<span style="color:var(--success)">${slots.length} saatlik program başarıyla eklendi! 🎾</span>`;
+        selectedHours.clear();
+        renderTimeChips();
+        document.getElementById("btn-save-program").textContent = "Seçili Saatleri Programına Ekle 🎾";
+        
+        setTimeout(() => {
+          msg.innerHTML = "";
+          switchTab("rezervasyonlar");
+        }, 1500);
+      } catch (err) {
+        msg.innerHTML = `<span style="color:var(--danger)">Hata: ${err.message}</span>`;
+      }
     }
 
     async function addStudent() {
@@ -270,15 +581,20 @@
         telegram_id: document.getElementById("student-id").value,
         full_name: document.getElementById("student-name").value,
       };
+      
       const res = await fetch(`${API_URL}/students`, { method: "POST", headers, body: JSON.stringify(body) });
       const data = await res.json();
+      
       if (!res.ok) {
-        msg.innerHTML = `<span class="error">${data.error}</span>`;
+        msg.innerHTML = `<span style="color:var(--danger)">${data.error}</span>`;
         return;
       }
-      msg.innerHTML = `<span class="status">Öğrenci kaydedildi: ${data.full_name}</span>`;
+      
+      msg.innerHTML = `<span style="color:var(--success)">Öğrenci kaydedildi: ${data.full_name}</span>`;
       document.getElementById("student-id").value = "";
       document.getElementById("student-name").value = "";
+      await loadStudents();
+      setTimeout(() => msg.innerHTML = "", 3000);
     }
 
     async function bookSlot(slotId) {
