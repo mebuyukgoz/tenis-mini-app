@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tenis Kortu Rezervasyon</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--tg-theme-bg-color, #f4f6f8);
+      color: var(--tg-theme-text-color, #1a1a1a);
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #ffffff);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    h1 { font-size: 20px; margin: 0 0 8px 0; }
+    .status { font-size: 13px; color: #2e7d32; margin-bottom: 16px; }
+    .error { color: #c62828; }
+    .resource {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .resource:last-child { border-bottom: none; }
+    button {
+      background: var(--tg-theme-button-color, #2481cc);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎾 Tenis Kortu Rezervasyon</h1>
+    <div id="user-info" class="status">Telegram bağlantısı kontrol ediliyor...</div>
+  </div>
+
+  <div class="card">
+    <strong>Aktif Kortlar</strong>
+    <div id="resources-list" style="margin-top: 10px;">Yükleniyor...</div>
+  </div>
+
+  <script>
+    const API_URL = "https://tenis-api.mebuyukgoz.workers.dev";
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const userInfoEl = document.getElementById("user-info");
+    const listEl = document.getElementById("resources-list");
+
+    const user = tg.initDataUnsafe?.user;
+    if (user) {
+      userInfoEl.textContent = `Hoş geldin, ${user.first_name}!`;
+    } else {
+      userInfoEl.textContent = "Not: Bu ekranı Telegram botu içinden açtığında otomatik doğrulanacaktır.";
+      userInfoEl.classList.add("error");
+    }
+
+    async function loadResources() {
+      try {
+        const res = await fetch(`${API_URL}/resources`, {
+          headers: {
+            "X-Telegram-Init-Data": tg.initData || ""
+          }
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          listEl.innerHTML = `<span class="error">${data.error || "Erişim reddedildi."}</span>`;
+          return;
+        }
+
+        if (!data.length) {
+          listEl.textContent = "Henüz aktif kort bulunmuyor.";
+          return;
+        }
+
+        listEl.innerHTML = data.map(r => `
+          <div class="resource">
+            <span><strong>${r.name}</strong></span>
+            <button onclick="alert('${r.name} için saat seçimi bir sonraki adımda eklenecek!')">Seç</button>
+          </div>
+        `).join("");
+      } catch (err) {
+        listEl.innerHTML = `<span class="error">Bağlantı hatası: ${err.message}</span>`;
+      }
+    }
+
+    loadResources();
+  </script>
+</body>
+</html>
